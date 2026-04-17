@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>Absensi UNPAM</title>
+
+<style>
+body{
+    font-family: Arial;
+    text-align:center;
+    background:#f4f4f4;
+}
+.container{
+    background:white;
+    padding:20px;
+    margin:30px auto;
+    width:350px;
+    border-radius:10px;
+    box-shadow:0 0 10px rgba(0,0,0,0.1);
+}
+.hidden{ display:none; }
+
+table{
+    margin:auto;
+    border-collapse: collapse;
+    width:90%;
+}
+td,th{
+    border:1px solid black;
+    padding:8px;
+}
+
+.unpam-logo{ font-size:48px; }
+
+input{
+    margin:5px;
+    padding:8px;
+    width:80%;
+}
+button{
+    padding:8px 15px;
+    margin:5px;
+    cursor:pointer;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container" id="auth">
+    <div class="unpam-logo">🏛️</div>
+    <h2>UNIVERSITAS PAMULANG</h2>
+
+    <h3>Login</h3>
+    <input id="username" placeholder="Username"><br>
+    <input id="password" type="password" placeholder="Password"><br>
+    <button onclick="login()">Login</button>
+    <p id="msg"></p>
+
+    <hr>
+
+    <h3>Register</h3>
+    <input id="reg_user" placeholder="Username"><br>
+    <input id="reg_pass" type="password" placeholder="Password"><br>
+    <button onclick="register()">Register</button>
+</div>
+
+<div class="container hidden" id="app">
+    <div class="unpam-logo">🏛️</div>
+    <h2 id="welcome"></h2>
+    <h3 id="jam"></h3>
+
+    <input id="nama" placeholder="Nama">
+    <button onclick="tambah()">Tambah Absen</button>
+    <button onclick="logout()">Logout</button>
+
+    <br><br>
+
+    <input id="search" placeholder="Cari nama..." onkeyup="loadData()">
+
+    <br><br>
+
+    <table id="tabel"></table>
+</div>
+
+<script>
+
+// STORAGE
+function getUsers(){ return JSON.parse(localStorage.getItem("users")||"[]"); }
+function setUsers(data){ localStorage.setItem("users",JSON.stringify(data)); }
+
+function getAbsen(){ return JSON.parse(localStorage.getItem("absen")||"[]"); }
+function setAbsen(data){ localStorage.setItem("absen",JSON.stringify(data)); }
+
+// SESSION
+function setSession(u){ localStorage.setItem("session",u); }
+function getSession(){ return localStorage.getItem("session"); }
+function logout(){ localStorage.removeItem("session"); location.reload(); }
+
+// JAM
+setInterval(()=>{
+    document.getElementById("jam").innerText =
+    "Jam: " + new Date().toLocaleTimeString();
+},1000);
+
+// REGISTER
+function register(){
+    let u = document.getElementById("reg_user").value.trim();
+    let p = document.getElementById("reg_pass").value.trim();
+
+    if(!u || !p) return alert("Isi semua!");
+
+    let users = getUsers();
+    if(users.find(x=>x.username===u)) return alert("User sudah ada!");
+
+    users.push({username:u,password:p});
+    setUsers(users);
+
+    alert("Register berhasil!");
+}
+
+// LOGIN
+function login(){
+    let u = document.getElementById("username").value.trim();
+    let p = document.getElementById("password").value.trim();
+
+    let users = getUsers();
+    let found = users.find(x=>x.username===u && x.password===p);
+
+    if(found){
+        setSession(u);
+        showApp();
+    }else{
+        document.getElementById("msg").innerText = "Login gagal!";
+    }
+}
+
+// TAMPIL APP
+function showApp(){
+    document.getElementById("auth").classList.add("hidden");
+    document.getElementById("app").classList.remove("hidden");
+
+    document.getElementById("welcome").innerText =
+        "Welcome " + getSession();
+
+    loadData();
+}
+
+// TAMBAH
+function tambah(){
+    let n = document.getElementById("nama").value.trim();
+    if(!n) return alert("Isi nama!");
+
+    let data = getAbsen();
+    data.push({nama:n,waktu:new Date().toLocaleString()});
+
+    setAbsen(data);
+    document.getElementById("nama").value="";
+    loadData();
+}
+
+// LOAD
+function loadData(){
+    let data = getAbsen();
+    let search = document.getElementById("search").value.toLowerCase();
+
+    let html = "<tr><th>No</th><th>Nama</th><th>Waktu</th></tr>";
+
+    data.filter(x=>x.nama.toLowerCase().includes(search))
+    .forEach((x,i)=>{
+        html+=`
+        <tr>
+            <td>${i+1}</td>
+            <td>${x.nama}</td>
+            <td>${x.waktu}</td>
+        </tr>`;
+    });
+
+    document.getElementById("tabel").innerHTML = html;
+}
+
+// AUTO LOGIN
+if(getSession()) showApp();
+
+</script>
+
+</body>
+</html>
